@@ -6,6 +6,11 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		DA50B5442F6988A700C57F04 /* WhisperKit in Frameworks */ = {isa = PBXBuildFile; productRef = EE06C633B4B246E6957A3CFF /* WhisperKit */; };
+		DA50B5452F6988A700C57F04 /* KeyboardShortcuts in Frameworks */ = {isa = PBXBuildFile; productRef = 62E8FE44BEF446BC98CBA345 /* KeyboardShortcuts */; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		DA50B4C92F69779400C57F04 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -52,6 +57,8 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				DA50B5452F6988A700C57F04 /* KeyboardShortcuts in Frameworks */,
+				DA50B5442F6988A700C57F04 /* WhisperKit in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -197,12 +204,12 @@
 			);
 			mainGroup = DA50B4B02F69779200C57F04;
 			minimizedProjectReferenceProxies = 1;
-			preferredProjectObjectVersion = 77;
-			productRefGroup = DA50B4BA2F69779200C57F04 /* Products */;
 			packageReferences = (
 				4D078486AEEB4E17A2040C34 /* XCRemoteSwiftPackageReference "WhisperKit" */,
 				8489D327054646AC8EDFEE63 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */,
 			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = DA50B4BA2F69779200C57F04 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
@@ -541,38 +548,6 @@
 		};
 /* End XCBuildConfiguration section */
 
-/* Begin XCRemoteSwiftPackageReference section */
-		4D078486AEEB4E17A2040C34 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/argmaxinc/WhisperKit.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 0.9.0;
-			};
-		};
-		8489D327054646AC8EDFEE63 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
-			isa = XCRemoteSwiftPackageReference;
-			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts.git";
-			requirement = {
-				kind = upToNextMajorVersion;
-				minimumVersion = 2.0.0;
-			};
-		};
-/* End XCRemoteSwiftPackageReference section */
-
-/* Begin XCSwiftPackageProductDependency section */
-		EE06C633B4B246E6957A3CFF /* XCSwiftPackageProductDependency */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 4D078486AEEB4E17A2040C34 /* XCRemoteSwiftPackageReference "WhisperKit" */;
-			productName = WhisperKit;
-		};
-		62E8FE44BEF446BC98CBA345 /* XCSwiftPackageProductDependency */ = {
-			isa = XCSwiftPackageProductDependency;
-			package = 8489D327054646AC8EDFEE63 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
-			productName = KeyboardShortcuts;
-		};
-/* End XCSwiftPackageProductDependency section */
-
 /* Begin XCConfigurationList section */
 		DA50B4B42F69779200C57F04 /* Build configuration list for PBXProject "blahblah" */ = {
 			isa = XCConfigurationList;
@@ -611,6 +586,38 @@
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		4D078486AEEB4E17A2040C34 /* XCRemoteSwiftPackageReference "WhisperKit" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/argmaxinc/WhisperKit.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 0.9.0;
+			};
+		};
+		8489D327054646AC8EDFEE63 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/sindresorhus/KeyboardShortcuts.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 2.0.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		62E8FE44BEF446BC98CBA345 /* KeyboardShortcuts */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 8489D327054646AC8EDFEE63 /* XCRemoteSwiftPackageReference "KeyboardShortcuts" */;
+			productName = KeyboardShortcuts;
+		};
+		EE06C633B4B246E6957A3CFF /* WhisperKit */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4D078486AEEB4E17A2040C34 /* XCRemoteSwiftPackageReference "WhisperKit" */;
+			productName = WhisperKit;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = DA50B4B12F69779200C57F04 /* Project object */;
 }
