@@ -40,6 +40,11 @@ final class TranscriptionManager {
         }
     }
 
+    /// Convenience toggle that uses the internally stored currentReplacementEntries.
+    func toggle() {
+        toggleRecording(replacementEntries: currentReplacementEntries)
+    }
+
     /// Called by both the UI button and the global hotkey.
     func toggleRecording(replacementEntries: [ReplacementEntry]) {
         switch state {

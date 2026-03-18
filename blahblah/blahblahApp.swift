@@ -23,7 +23,7 @@ struct blahblahApp: App {
 
     var body: some Scene {
         MenuBarExtra("Transcribe", systemImage: "waveform.and.mic") {
-            Text("placeholder")
+            MenuBarView()
         }
         .menuBarExtraStyle(.window)
         .modelContainer(sharedModelContainer)
