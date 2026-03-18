@@ -22,9 +22,6 @@ final class TranscriptionManager {
     var currentReplacementEntries: [ReplacementEntry] = []
 
     private var audioEngine = AVAudioEngine()
-    // nonisolated(unsafe) because AVAudioEngine tap runs on a real-time audio thread,
-    // not the main actor. Only the tap closure accesses this property off-actor.
-    nonisolated(unsafe) private var audioFile: AVAudioFile?
     private var tempURL: URL?
     private var whisperKit: WhisperKit?
     private(set) var selectedModel: String = "openai_whisper-base"
@@ -82,6 +79,21 @@ final class TranscriptionManager {
     // MARK: – Private
 
     private func startRecording() {
+        let status = AVCaptureDevice.authorizationStatus(for: .audio)
+        if status == .denied || status == .restricted {
+            state = .error("Microphone access denied. Enable in System Settings → Privacy & Security → Microphone.")
+            return
+        }
+        if status == .notDetermined {
+            AVCaptureDevice.requestAccess(for: .audio) { [weak self] granted in
+                Task { @MainActor [weak self] in
+                    if granted { self?.startRecording() }
+                    else { self?.state = .error("Microphone access denied.") }
+                }
+            }
+            return
+        }
+
         let inputNode = audioEngine.inputNode
         let format = inputNode.outputFormat(forBus: 0)
 
@@ -90,16 +102,18 @@ final class TranscriptionManager {
             .appendingPathExtension("wav")
         tempURL = url
 
+        // Capture file locally so the audio-thread tap closure never touches
+        // a @MainActor-isolated stored property, avoiding data races.
+        let file: AVAudioFile
         do {
-            audioFile = try AVAudioFile(forWriting: url, settings: format.settings)
+            file = try AVAudioFile(forWriting: url, settings: format.settings)
         } catch {
             state = .error("Could not create audio file: \(error.localizedDescription)")
             return
         }
 
-        inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
-            // Runs on audio thread — only touches nonisolated(unsafe) audioFile
-            try? self?.audioFile?.write(from: buffer)
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { buffer, _ in
+            try? file.write(from: buffer)
         }
 
         do {
@@ -108,7 +122,6 @@ final class TranscriptionManager {
             state = .recording
         } catch {
             audioEngine.inputNode.removeTap(onBus: 0)
-            audioFile = nil
             state = .error("Audio engine failed: \(error.localizedDescription)")
         }
     }
@@ -116,7 +129,6 @@ final class TranscriptionManager {
     private func stopRecording(replacementEntries: [ReplacementEntry]) {
         audioEngine.inputNode.removeTap(onBus: 0)
         audioEngine.stop()
-        audioFile = nil
         state = .transcribing
 
         let url = tempURL
