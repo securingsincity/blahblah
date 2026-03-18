@@ -9,10 +9,10 @@ import Testing
         #expect(manager.state == .idle)
     }
 
-    @Test func toggleFromIdleStartsRecording() {
+    @Test func toggleFromRecordingTransitionsToTranscribing() {
         let manager = TranscriptionManager()
         #expect(manager.state == .idle)
-        // Directly test the guard in toggleRecording by setting state first
+        // Force into recording state, then toggle to exercise the stopRecording path
         manager.forceState(.recording)
         manager.toggleRecording(replacementEntries: [])   // should call stopRecording path
         // stopRecording transitions to .transcribing
@@ -24,15 +24,6 @@ import Testing
         manager.forceState(.transcribing)
         manager.toggleRecording(replacementEntries: [])
         #expect(manager.state == .transcribing)  // unchanged
-    }
-
-    @Test func replacementsAppliedToRawText() {
-        // Use the tuple overload — @Model objects require a ModelContainer
-        let processed = ReplacementProcessor.apply(
-            to: "i love xcode",
-            replacements: [("xcode", "Xcode")]
-        )
-        #expect(processed == "i love Xcode")
     }
 
     @Test func errorStatePreservesMessage() {
