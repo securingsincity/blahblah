@@ -1,0 +1,53 @@
+// blahblahTests/ReplacementProcessorTests.swift
+import Testing
+@testable import blahblah
+
+@Suite struct ReplacementProcessorTests {
+
+    @Test func noReplacementsReturnsOriginal() {
+        let result = ReplacementProcessor.apply(to: "hello world", replacements: [])
+        #expect(result == "hello world")
+    }
+
+    @Test func simpleWordReplacement() {
+        let result = ReplacementProcessor.apply(
+            to: "i use xcode",
+            replacements: [("xcode", "Xcode")]
+        )
+        #expect(result == "i use Xcode")
+    }
+
+    @Test func caseInsensitiveReplacement() {
+        let result = ReplacementProcessor.apply(
+            to: "Hello HELLO hello",
+            replacements: [("hello", "hi")]
+        )
+        #expect(result == "hi hi hi")
+    }
+
+    @Test func multipleReplacementsAppliedInOrder() {
+        // Order matters: "swift" is replaced first, then "great"
+        let result = ReplacementProcessor.apply(
+            to: "swift is cool",
+            replacements: [("swift", "Swift"), ("cool", "great")]
+        )
+        #expect(result == "Swift is great")
+    }
+
+    @Test func replacementWithSpaces() {
+        let result = ReplacementProcessor.apply(
+            to: "open ai is great",
+            replacements: [("open ai", "OpenAI")]
+        )
+        #expect(result == "OpenAI is great")
+    }
+
+    @Test func longerKeyMatchedBeforeShorterOverlap() {
+        // "new york city" should match before "new york"
+        let result = ReplacementProcessor.apply(
+            to: "i live in new york city",
+            replacements: [("new york city", "NYC"), ("new york", "NY")]
+        )
+        #expect(result == "i live in NYC")
+    }
+}
