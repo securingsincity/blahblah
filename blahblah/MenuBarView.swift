@@ -49,6 +49,12 @@ struct MenuBarView: View {
                 Text(msg)
                     .foregroundStyle(.red)
                     .font(.caption)
+                if msg.contains("Microphone access denied") {
+                    Button("Open Privacy Settings…") {
+                        NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone")!)
+                    }
+                    .font(.caption)
+                }
             }
 
             Divider()
