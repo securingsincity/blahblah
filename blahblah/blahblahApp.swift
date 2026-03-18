@@ -5,6 +5,8 @@ import ApplicationServices
 
 @main
 struct blahblahApp: App {
+    @State private var transcriptionManager = TranscriptionManager()
+
     var sharedModelContainer: ModelContainer = {
         let schema = Schema([ReplacementEntry.self, AppSettings.self])
         let config = ModelConfiguration(schema: schema, isStoredInMemoryOnly: false)
@@ -27,10 +29,12 @@ struct blahblahApp: App {
         }
         .menuBarExtraStyle(.window)
         .modelContainer(sharedModelContainer)
+        .environment(transcriptionManager)
 
         Settings {
             SettingsView()
         }
         .modelContainer(sharedModelContainer)
+        .environment(transcriptionManager)
     }
 }

@@ -15,6 +15,8 @@ enum TranscriptionState: Equatable {
 final class TranscriptionManager {
     var state: TranscriptionState = .idle
     var lastTranscript: String = ""
+    var downloadProgress: Double = 0
+    var isDownloading: Bool = false
 
     /// Updated by MenuBarView whenever the @Query result changes.
     var currentReplacementEntries: [ReplacementEntry] = []
@@ -31,11 +33,24 @@ final class TranscriptionManager {
 
     func loadModel(_ modelName: String) async {
         selectedModel = modelName
-        state = .transcribing   // shows "Loading model…" in UI
+        state = .transcribing
+        isDownloading = true
+        downloadProgress = 0
         do {
-            whisperKit = try await WhisperKit(model: modelName)
+            let modelFolder = try await WhisperKit.download(
+                variant: modelName,
+                progressCallback: { [weak self] progress in
+                    Task { @MainActor [weak self] in
+                        self?.downloadProgress = progress.fractionCompleted
+                    }
+                }
+            )
+            isDownloading = false
+            whisperKit = try await WhisperKit(modelFolder: modelFolder.path())
             state = .idle
         } catch {
+            isDownloading = false
+            downloadProgress = 0
             state = .error("Failed to load model: \(error.localizedDescription)")
         }
     }

@@ -8,7 +8,7 @@ struct MenuBarView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.openSettings) private var openSettings
 
-    @State private var transcriptionManager = TranscriptionManager()
+    @Environment(TranscriptionManager.self) private var transcriptionManager
     @State private var hotkeyManager = HotkeyManager()
     @State private var settingsObject: AppSettings?
 

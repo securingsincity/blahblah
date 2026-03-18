@@ -5,6 +5,7 @@ import SwiftData
 struct ModelSelectionView: View {
     @Query private var settingsList: [AppSettings]
     @Environment(\.modelContext) private var modelContext
+    @Environment(TranscriptionManager.self) private var transcriptionManager
 
     @State private var settingsObject: AppSettings?
 
@@ -38,7 +39,10 @@ struct ModelSelectionView: View {
                         Divider()
                         ModelRowList(
                             models: Self.curatedModels,
-                            settings: settingsObject
+                            settings: settingsObject,
+                            loadingModelName: transcriptionManager.isDownloading
+                                ? transcriptionManager.selectedModel : nil,
+                            downloadProgress: transcriptionManager.downloadProgress
                         )
                     }
                 }
@@ -73,6 +77,8 @@ struct ModelSelectionView: View {
 private struct ModelRowList: View {
     let models: [(name: String, desc: String)]
     let settings: AppSettings
+    let loadingModelName: String?
+    let downloadProgress: Double
 
     var body: some View {
         VStack(spacing: 0) {
@@ -83,7 +89,13 @@ private struct ModelRowList: View {
     private func modelRowViews() -> some View {
         var views: [AnyView] = []
         for model in models {
-            views.append(AnyView(ModelRow(name: model.name, desc: model.desc, settings: settings)))
+            views.append(AnyView(ModelRow(
+                name: model.name,
+                desc: model.desc,
+                settings: settings,
+                isLoading: loadingModelName == model.name,
+                downloadProgress: downloadProgress
+            )))
         }
         return VStack(spacing: 0) {
             ForEach(views.indices, id: \.self) { i in
@@ -97,20 +109,32 @@ private struct ModelRow: View {
     let name: String
     let desc: String
     let settings: AppSettings
+    let isLoading: Bool
+    let downloadProgress: Double
 
     var body: some View {
-        HStack {
-            VStack(alignment: .leading) {
-                Text(displayName(for: name))
-                    .font(.body)
-                Text(desc)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 4) {
+            HStack {
+                VStack(alignment: .leading) {
+                    Text(displayName(for: name))
+                        .font(.body)
+                    Text(isLoading ? descriptionWithProgress : desc)
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                Spacer()
+                if isLoading {
+                    ProgressView()
+                        .scaleEffect(0.7)
+                } else if settings.selectedModel == name {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(Color.accentColor)
+                }
             }
-            Spacer()
-            if settings.selectedModel == name {
-                Image(systemName: "checkmark.circle.fill")
-                    .foregroundStyle(Color.accentColor)
+            if isLoading && downloadProgress > 0 {
+                ProgressView(value: downloadProgress)
+                    .progressViewStyle(.linear)
+                    .tint(Color.accentColor)
             }
         }
         .padding(.horizontal, 8)
@@ -118,6 +142,13 @@ private struct ModelRow: View {
         .contentShape(Rectangle())
         .onTapGesture { settings.selectedModel = name }
         Divider()
+    }
+
+    private var descriptionWithProgress: String {
+        if downloadProgress > 0 {
+            return String(format: "Downloading… %d%%", Int(downloadProgress * 100))
+        }
+        return "Loading…"
     }
 
     private func displayName(for model: String) -> String {
