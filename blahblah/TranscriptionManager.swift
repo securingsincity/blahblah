@@ -1,0 +1,133 @@
+// blahblah/TranscriptionManager.swift
+import AVFoundation
+import Observation
+import WhisperKit
+
+enum TranscriptionState: Equatable {
+    case idle
+    case recording
+    case transcribing
+    case error(String)
+}
+
+@Observable
+@MainActor
+final class TranscriptionManager {
+    var state: TranscriptionState = .idle
+    var lastTranscript: String = ""
+
+    /// Updated by MenuBarView whenever the @Query result changes.
+    var currentReplacementEntries: [ReplacementEntry] = []
+
+    private var audioEngine = AVAudioEngine()
+    // nonisolated(unsafe) because AVAudioEngine tap runs on a real-time audio thread,
+    // not the main actor. Only the tap closure accesses this property off-actor.
+    nonisolated(unsafe) private var audioFile: AVAudioFile?
+    private var tempURL: URL?
+    private var whisperKit: WhisperKit?
+    private(set) var selectedModel: String = "openai_whisper-base"
+
+    // MARK: – Public API
+
+    func loadModel(_ modelName: String) async {
+        selectedModel = modelName
+        state = .transcribing   // shows "Loading model…" in UI
+        do {
+            whisperKit = try await WhisperKit(model: modelName)
+            state = .idle
+        } catch {
+            state = .error("Failed to load model: \(error.localizedDescription)")
+        }
+    }
+
+    /// Called by both the UI button and the global hotkey.
+    func toggleRecording(replacementEntries: [ReplacementEntry]) {
+        switch state {
+        case .idle:
+            startRecording()
+        case .recording:
+            stopRecording(replacementEntries: replacementEntries)
+        default:
+            break  // ignore taps while transcribing or in error state
+        }
+    }
+
+    // MARK: – Test seam
+
+    /// Bypasses audio hardware — used only in unit tests.
+    func forceState(_ newState: TranscriptionState) {
+        state = newState
+    }
+
+    // MARK: – Private
+
+    private func startRecording() {
+        let inputNode = audioEngine.inputNode
+        let format = inputNode.outputFormat(forBus: 0)
+
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(UUID().uuidString)
+            .appendingPathExtension("wav")
+        tempURL = url
+
+        do {
+            audioFile = try AVAudioFile(forWriting: url, settings: format.settings)
+        } catch {
+            state = .error("Could not create audio file: \(error.localizedDescription)")
+            return
+        }
+
+        inputNode.installTap(onBus: 0, bufferSize: 4096, format: format) { [weak self] buffer, _ in
+            // Runs on audio thread — only touches nonisolated(unsafe) audioFile
+            try? self?.audioFile?.write(from: buffer)
+        }
+
+        do {
+            audioEngine.prepare()
+            try audioEngine.start()
+            state = .recording
+        } catch {
+            audioEngine.inputNode.removeTap(onBus: 0)
+            audioFile = nil
+            state = .error("Audio engine failed: \(error.localizedDescription)")
+        }
+    }
+
+    private func stopRecording(replacementEntries: [ReplacementEntry]) {
+        audioEngine.inputNode.removeTap(onBus: 0)
+        audioEngine.stop()
+        audioFile = nil
+        state = .transcribing
+
+        let url = tempURL
+        Task {
+            guard let url else {
+                state = .error("No audio file found")
+                return
+            }
+            await transcribe(url: url, replacementEntries: replacementEntries)
+        }
+    }
+
+    private func transcribe(url: URL, replacementEntries: [ReplacementEntry]) async {
+        if whisperKit == nil {
+            await loadModel(selectedModel)
+        }
+        guard let kit = whisperKit else {
+            state = .error("Model unavailable")
+            return
+        }
+        do {
+            let results = try await kit.transcribe(audioPath: url.path)
+            let raw = results.compactMap { $0.text }.joined(separator: " ")
+                .trimmingCharacters(in: .whitespaces)
+            let processed = ReplacementProcessor.apply(to: raw, entries: replacementEntries)
+            lastTranscript = processed
+            state = .idle
+            try? FileManager.default.removeItem(at: url)
+            PasteManager.paste(text: processed)
+        } catch {
+            state = .error("Transcription failed: \(error.localizedDescription)")
+        }
+    }
+}
