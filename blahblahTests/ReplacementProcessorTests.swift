@@ -26,12 +26,21 @@ import Testing
     }
 
     @Test func multipleReplacementsAppliedInOrder() {
-        // Order matters: "swift" is replaced first, then "great"
+        // Longer keys are matched first: "swift" (5 chars) is replaced before "cool" (4 chars)
         let result = ReplacementProcessor.apply(
             to: "swift is cool",
             replacements: [("swift", "Swift"), ("cool", "great")]
         )
         #expect(result == "Swift is great")
+    }
+
+    @Test func equalLengthKeysAreBothApplied() {
+        // Both "cat" and "dog" are 3 chars — both should be replaced
+        let result = ReplacementProcessor.apply(
+            to: "the cat chased the dog",
+            replacements: [("cat", "feline"), ("dog", "canine")]
+        )
+        #expect(result == "the feline chased the canine")
     }
 
     @Test func replacementWithSpaces() {
