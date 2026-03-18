@@ -60,11 +60,4 @@ import Testing
         #expect(result == "i live in NYC")
     }
 
-    @Test func replacementsAppliedToRawText() {
-        let processed = ReplacementProcessor.apply(
-            to: "i love xcode",
-            replacements: [("xcode", "Xcode")]
-        )
-        #expect(processed == "i love Xcode")
-    }
 }

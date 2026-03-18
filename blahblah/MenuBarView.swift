@@ -10,13 +10,7 @@ struct MenuBarView: View {
 
     @State private var transcriptionManager = TranscriptionManager()
     @State private var hotkeyManager = HotkeyManager()
-
-    private var settings: AppSettings {
-        if let existing = settingsList.first { return existing }
-        let s = AppSettings()
-        modelContext.insert(s)
-        return s
-    }
+    @State private var settingsObject: AppSettings?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -65,18 +59,31 @@ struct MenuBarView: View {
         .padding()
         .frame(width: 280)
         .onAppear {
+            // Resolve (or create) the settings object outside of view body evaluation
+            if let existing = settingsList.first {
+                settingsObject = existing
+            } else {
+                let s = AppSettings()
+                modelContext.insert(s)
+                settingsObject = s
+            }
+
             // Sync entries into manager so the hotkey closure always has fresh data
             transcriptionManager.currentReplacementEntries = replacementEntries
             hotkeyManager.onToggle = { [weak transcriptionManager] in
                 transcriptionManager?.toggle()
             }
-            Task { await transcriptionManager.loadModel(settings.selectedModel) }
+            if let model = settingsObject?.selectedModel {
+                Task { await transcriptionManager.loadModel(model) }
+            }
         }
         .onChange(of: replacementEntries) { _, entries in
             transcriptionManager.currentReplacementEntries = entries
         }
-        .onChange(of: settings.selectedModel) { _, newModel in
-            Task { await transcriptionManager.loadModel(newModel) }
+        .onChange(of: settingsObject?.selectedModel) { _, newModel in
+            if let newModel {
+                Task { await transcriptionManager.loadModel(newModel) }
+            }
         }
     }
 

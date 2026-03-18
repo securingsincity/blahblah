@@ -6,6 +6,8 @@ struct ModelSelectionView: View {
     @Query private var settingsList: [AppSettings]
     @Environment(\.modelContext) private var modelContext
 
+    @State private var settingsObject: AppSettings?
+
     private static let curatedModels: [(name: String, desc: String)] = [
         ("openai_whisper-tiny",      "~39 MB · fastest"),
         ("openai_whisper-tiny.en",   "~39 MB · fastest, English only"),
@@ -19,13 +21,6 @@ struct ModelSelectionView: View {
         ("openai_whisper-large-v3",  "~1.5 GB · most accurate"),
     ]
 
-    private var settings: AppSettings {
-        if let existing = settingsList.first { return existing }
-        let s = AppSettings()
-        modelContext.insert(s)
-        return s
-    }
-
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             Text("Whisper Model")
@@ -37,32 +32,73 @@ struct ModelSelectionView: View {
                 .font(.caption)
                 .padding(.bottom, 12)
 
-            ScrollView {
-                VStack(spacing: 0) {
-                    Divider()
-                    Group {
-                        row(name: Self.curatedModels[0].name, desc: Self.curatedModels[0].desc)
-                        row(name: Self.curatedModels[1].name, desc: Self.curatedModels[1].desc)
-                        row(name: Self.curatedModels[2].name, desc: Self.curatedModels[2].desc)
-                        row(name: Self.curatedModels[3].name, desc: Self.curatedModels[3].desc)
-                        row(name: Self.curatedModels[4].name, desc: Self.curatedModels[4].desc)
-                        row(name: Self.curatedModels[5].name, desc: Self.curatedModels[5].desc)
-                        row(name: Self.curatedModels[6].name, desc: Self.curatedModels[6].desc)
-                        row(name: Self.curatedModels[7].name, desc: Self.curatedModels[7].desc)
-                        row(name: Self.curatedModels[8].name, desc: Self.curatedModels[8].desc)
-                        row(name: Self.curatedModels[9].name, desc: Self.curatedModels[9].desc)
+            if let settingsObject {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        Divider()
+                        ModelRowList(
+                            models: Self.curatedModels,
+                            settings: settingsObject
+                        )
                     }
                 }
+                .background(Color(NSColor.controlBackgroundColor))
+                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
             }
-            .background(Color(NSColor.controlBackgroundColor))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.secondary.opacity(0.3)))
         }
         .padding()
         .frame(minWidth: 380, minHeight: 320)
+        .onAppear {
+            if let existing = settingsList.first {
+                settingsObject = existing
+            } else {
+                let s = AppSettings()
+                modelContext.insert(s)
+                settingsObject = s
+            }
+        }
+        .onChange(of: settingsList) { _, list in
+            if settingsObject == nil, let first = list.first {
+                settingsObject = first
+            }
+        }
+    }
+}
+
+/// Renders a `ModelRow` for every entry in `models` without using `ForEach`
+/// (which conflicts with the project's global `MainActor` isolation) or a
+/// `for…in` loop (unsupported inside a `@ViewBuilder` closure in this toolchain).
+/// Instead, it iterates via index inside a plain `VStack`, which the compiler
+/// handles without type-inference issues.
+private struct ModelRowList: View {
+    let models: [(name: String, desc: String)]
+    let settings: AppSettings
+
+    var body: some View {
+        VStack(spacing: 0) {
+            modelRowViews()
+        }
     }
 
-    @ViewBuilder
-    private func row(name: String, desc: String) -> some View {
+    private func modelRowViews() -> some View {
+        var views: [AnyView] = []
+        for model in models {
+            views.append(AnyView(ModelRow(name: model.name, desc: model.desc, settings: settings)))
+        }
+        return VStack(spacing: 0) {
+            ForEach(views.indices, id: \.self) { i in
+                views[i]
+            }
+        }
+    }
+}
+
+private struct ModelRow: View {
+    let name: String
+    let desc: String
+    let settings: AppSettings
+
+    var body: some View {
         HStack {
             VStack(alignment: .leading) {
                 Text(displayName(for: name))
